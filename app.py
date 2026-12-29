@@ -920,6 +920,8 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "needLogin": True, "error": "登录已失效，请重新登??"})
             try:
                 mon = monitor.add_and_baseline(link_id, pwd, target, auto_cas, delete_source, interval, preserve_structure)
+            except OSError as e:
+                return self._json({"ok": False, "error": str(e)})
             except ShareError as e:
                 return self._json({"ok": False, "error": "链接验证失败??" + e.message, "fatal": e.fatal})
             except TokenExpired:

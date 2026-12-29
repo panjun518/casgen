@@ -54,12 +54,15 @@ def load():
 
 
 def save(data):
+    """写清单文件。成功返回 True；失败返回 False（不再静默吞错，
+    调用方据此向用户明确报错，避免「添加成功但列表为空」）。"""
     with _LOCK:
         try:
             with open(MON_FILE, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
+            return True
         except Exception:
-            pass
+            return False
 
 
 def list_all():
@@ -98,7 +101,8 @@ def add(spec):
             m["delete_source"] = bool(spec.get("delete_source", False)) and m["auto_cas"]
             if spec.get("link_name"):
                 m["link_name"] = spec.get("link_name")
-            save(data)
+            if not save(data) or get(m["id"]) is None:
+                raise OSError("监控清单保存失败：数据目录不可写，请检查 /data 权限（宿主机执行 sudo chown -R 1000:1000 ./data 后重启容器）")
             return m, True
     mon = {
         "id": uuid.uuid4().hex[:12],
@@ -121,7 +125,8 @@ def add(spec):
         "created": _now(),
     }
     data["monitors"].append(mon)
-    save(data)
+    if not save(data) or get(mon["id"]) is None:
+        raise OSError("监控清单保存失败：数据目录不可写，请检查 /data 权限（宿主机执行 sudo chown -R 1000:1000 ./data 后重启容器）")
     return mon, False
 
 
